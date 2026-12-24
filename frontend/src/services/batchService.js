@@ -1,0 +1,8 @@
+import api from './api';
+
+export const batchService = {
+  list: () => api.get('/batches').then((res) => res.data),
+  create: (payload) => api.post('/batches', payload).then((res) => res.data),
+  getProgress: (batchId) => api.get(`/batches/${batchId}/progress`).then((res) => res.data),
+  getResult: (batchId) => api.get(`/batches/${batchId}/result`).then((res) => res.data),
+};
