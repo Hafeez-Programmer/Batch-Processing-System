@@ -5,6 +5,6 @@ const { requireAuth } = require('../middleware/auth.middleware');
 const router = express.Router();
 
 router.get('/', requireAuth, benchmarkController.listBenchmarks);
-router.post('/run', requireAuth, benchmarkController.runBenchmark);
+router.post('/record', requireAuth, benchmarkController.recordBenchmark);
 
 module.exports = router;

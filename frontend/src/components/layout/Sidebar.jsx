@@ -6,12 +6,8 @@ const operatorLinks = [
   { to: '/batches/new', label: 'New Batch' },
   { to: '/batches', label: 'Batches' },
   { to: '/performance', label: 'Performance' },
-  { to: '/profile', label: 'Profile' },
-];
-
-const adminLinks = [
-  { to: '/admin/users', label: 'Users' },
   { to: '/admin/workers', label: 'Workers' },
+  { to: '/profile', label: 'Profile' },
 ];
 
 export default function Sidebar() {
@@ -35,15 +31,12 @@ export default function Sidebar() {
         {isAdmin && (
           <div className="sidebar-section">
             <div className="sidebar-section-title">Admin</div>
-            {adminLinks.map((link) => (
-              <NavLink
-                key={link.to}
-                to={link.to}
-                className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}
-              >
-                {link.label}
-              </NavLink>
-            ))}
+            <NavLink
+              to="/admin/users"
+              className={({ isActive }) => (isActive ? 'sidebar-link active' : 'sidebar-link')}
+            >
+              Users
+            </NavLink>
           </div>
         )}
       </nav>

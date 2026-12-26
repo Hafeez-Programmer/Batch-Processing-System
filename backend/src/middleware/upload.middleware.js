@@ -1,10 +1,14 @@
+const fs = require('fs');
 const path = require('path');
 const multer = require('multer');
 const env = require('../config/env');
 
+const uploadDir = path.resolve(process.cwd(), env.upload.dir);
+fs.mkdirSync(uploadDir, { recursive: true });
+
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, path.resolve(process.cwd(), env.upload.dir));
+    cb(null, uploadDir);
   },
   filename: (_req, file, cb) => {
     const safeName = file.originalname.replace(/[^a-zA-Z0-9._-]/g, '_');

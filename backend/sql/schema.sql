@@ -1,66 +1,63 @@
--- Distributed Batch Processing System - MySQL Schema (Section 11 ERD)
-
-CREATE DATABASE IF NOT EXISTS batch_processing_db;
-USE batch_processing_db;
+-- Distributed Batch Processing System - PostgreSQL Schema (Section 11 ERD)
 
 CREATE TABLE IF NOT EXISTS users (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  name VARCHAR(100) NOT NULL,
-  email VARCHAR(150) NOT NULL UNIQUE,
-  password VARCHAR(255) NOT NULL,
-  role ENUM('operator', 'admin') NOT NULL DEFAULT 'operator',
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE,
+  password TEXT NOT NULL,
+  role TEXT NOT NULL DEFAULT 'operator' CHECK (role IN ('operator', 'admin')),
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS datasets (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  user_id INT NOT NULL,
-  file_name VARCHAR(255) NOT NULL,
-  file_path VARCHAR(500) NOT NULL,
-  total_rows INT NOT NULL DEFAULT 0,
-  uploaded_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_datasets_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  file_name TEXT NOT NULL,
+  file_path TEXT NOT NULL,
+  total_rows INTEGER NOT NULL DEFAULT 0,
+  uploaded_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS idx_datasets_user_id ON datasets(user_id);
 
 CREATE TABLE IF NOT EXISTS batches (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  dataset_id INT NOT NULL,
-  chunk_size INT NOT NULL,
-  total_jobs INT NOT NULL DEFAULT 0,
-  completed_jobs INT NOT NULL DEFAULT 0,
-  status ENUM('waiting', 'running', 'completed', 'failed', 'cancelled') NOT NULL DEFAULT 'waiting',
-  started_at DATETIME NULL,
-  finished_at DATETIME NULL,
-  CONSTRAINT fk_batches_dataset FOREIGN KEY (dataset_id) REFERENCES datasets(id) ON DELETE CASCADE
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  dataset_id INTEGER NOT NULL REFERENCES datasets(id) ON DELETE CASCADE,
+  chunk_size INTEGER NOT NULL,
+  total_jobs INTEGER NOT NULL DEFAULT 0,
+  completed_jobs INTEGER NOT NULL DEFAULT 0,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'running', 'completed', 'failed', 'cancelled')),
+  started_at TIMESTAMPTZ NULL,
+  finished_at TIMESTAMPTZ NULL
 );
+CREATE INDEX IF NOT EXISTS idx_batches_dataset_id ON batches(dataset_id);
+CREATE INDEX IF NOT EXISTS idx_batches_status ON batches(status);
 
 CREATE TABLE IF NOT EXISTS batch_jobs (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  batch_id INT NOT NULL,
-  chunk_index INT NOT NULL,
-  status ENUM('waiting', 'running', 'completed', 'failed') NOT NULL DEFAULT 'waiting',
-  worker_id VARCHAR(100) NULL,
-  started_at DATETIME NULL,
-  finished_at DATETIME NULL,
-  UNIQUE KEY uq_batch_chunk (batch_id, chunk_index),
-  CONSTRAINT fk_batch_jobs_batch FOREIGN KEY (batch_id) REFERENCES batches(id) ON DELETE CASCADE
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  batch_id INTEGER NOT NULL REFERENCES batches(id) ON DELETE CASCADE,
+  chunk_index INTEGER NOT NULL,
+  status TEXT NOT NULL DEFAULT 'waiting' CHECK (status IN ('waiting', 'running', 'completed', 'failed')),
+  worker_id TEXT NULL,
+  started_at TIMESTAMPTZ NULL,
+  finished_at TIMESTAMPTZ NULL,
+  CONSTRAINT uq_batch_chunk UNIQUE (batch_id, chunk_index)
 );
+CREATE INDEX IF NOT EXISTS idx_batch_jobs_batch_id ON batch_jobs(batch_id);
 
 CREATE TABLE IF NOT EXISTS results (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  batch_id INT NOT NULL UNIQUE,
-  final_result JSON NOT NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_results_batch FOREIGN KEY (batch_id) REFERENCES batches(id) ON DELETE CASCADE
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  batch_id INTEGER NOT NULL UNIQUE REFERENCES batches(id) ON DELETE CASCADE,
+  final_result JSONB NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
 CREATE TABLE IF NOT EXISTS benchmark_runs (
-  id INT AUTO_INCREMENT PRIMARY KEY,
-  dataset_id INT NOT NULL,
-  worker_count INT NOT NULL,
-  total_time_sec DECIMAL(10, 4) NOT NULL,
-  speedup DECIMAL(10, 4) NULL,
-  efficiency DECIMAL(10, 4) NULL,
-  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  CONSTRAINT fk_benchmarks_dataset FOREIGN KEY (dataset_id) REFERENCES datasets(id) ON DELETE CASCADE
+  id INTEGER GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  dataset_id INTEGER NOT NULL REFERENCES datasets(id) ON DELETE CASCADE,
+  worker_count INTEGER NOT NULL,
+  total_time_sec DOUBLE PRECISION NOT NULL,
+  speedup DOUBLE PRECISION NULL,
+  efficiency DOUBLE PRECISION NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+CREATE INDEX IF NOT EXISTS idx_benchmark_runs_dataset_id ON benchmark_runs(dataset_id);

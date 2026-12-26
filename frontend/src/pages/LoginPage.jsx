@@ -1,22 +1,30 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const { user, login } = useAuth();
+  const [email, setEmail] = useState('operator@batch.local');
+  const [password, setPassword] = useState('operator123');
   const [error, setError] = useState('');
-  const { login } = useAuth();
+  const [submitting, setSubmitting] = useState(false);
   const navigate = useNavigate();
+
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSubmitting(true);
     try {
       await login({ email, password });
       navigate('/');
     } catch (err) {
-      setError(err.response?.data?.message || err.response?.data?.error || 'Login failed');
+      setError(err.response?.data?.error || err.response?.data?.message || 'Login failed');
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -35,7 +43,7 @@ export default function LoginPage() {
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="operator@example.com"
+            placeholder="operator@batch.local"
             required
           />
         </label>
@@ -51,9 +59,14 @@ export default function LoginPage() {
           />
         </label>
 
-        <button type="submit" className="btn-primary full-width">
-          LOGIN
+        <button type="submit" className="btn-primary full-width" disabled={submitting}>
+          {submitting ? 'SIGNING IN...' : 'LOGIN'}
         </button>
+
+        <div className="demo-credentials">
+          <div><strong>Operator:</strong> operator@batch.local / operator123</div>
+          <div><strong>Admin:</strong> admin@batch.local / admin123</div>
+        </div>
       </form>
     </div>
   );

@@ -7,5 +7,6 @@ const router = express.Router();
 
 router.get('/', requireAuth, datasetController.listDatasets);
 router.post('/upload', requireAuth, uploadCsv.single('file'), datasetController.uploadDataset);
+router.delete('/:id', requireAuth, datasetController.deleteDataset);
 
 module.exports = router;
